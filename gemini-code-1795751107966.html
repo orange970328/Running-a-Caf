@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>木洩日喫茶店</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #2b190e;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      color: #2b180d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+    .shop {
+      position: relative;
+      width: 100%;
+      max-width: 940px;
+      background: #f8eedc;
+      border: 5px solid #3b2213;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.45);
+    }
+    .top {
+      background: #533019;
+      color: #f8eedc;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .top h1 { margin: 0; font-size: 1.15rem; }
+    .badges { display: flex; gap: 10px; align-items: center; font-weight: 700; flex-wrap: wrap; }
+    .badge { background: rgba(0,0,0,0.25); padding: 4px 10px; border-radius: 999px; font-size: 0.9rem; }
+    .badge span { color: #ffd573; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid #3b2213;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sound-btn { background: #dfa330; color: #2b180d; padding: 4px 10px; }
+    canvas { display: block; width: 100%; height: auto; background: #ebd5b3; }
+    .note {
+      background: #8d5835;
+      color: #fff8ea;
+      padding: 7px 16px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .stations {
+      background: #6a3f23;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .card {
+      background: #f8eedc;
+      border: 3px solid #3b2213;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-weight: 800; border-bottom: 2px solid #e4d0b0; padding-bottom: 5px; }
+    .box {
+      background: #2c2520;
+      color: #f8eedc;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .icon-lg { font-size: 1.9rem; }
+    .sub { font-size: 0.82rem; color: #ffd573; margin-top: 3px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .act { flex: 1; padding: 7px 8px; background: #dfa330; color: #2b180d; font-size: 0.84rem; }
+    .act.alt { background: #e8d6b7; }
+    .act.del { background: #df776b; color: #fff; flex: 0 0 auto; }
+    .oven-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .oven-slot {
+      background: #2c2520; color: #fff7e8; border-radius: 8px; padding: 7px;
+      min-height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 0.78rem; text-align: center;
+    }
+    .bar-bg { width: 100%; height: 7px; background: #4a3f38; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: #f3a261; }
+    .mini { padding: 4px 8px; font-size: 0.76rem; background: #95d5b2; color: #1f2b22; }
+    .mini.drop { background: #eb8478; color: #fff; }
+    .tray {
+      background: #fff9ee; border: 2px dashed #6a3f23; border-radius: 8px;
+      padding: 7px; min-height: 102px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+    }
+    .dish { background: #ffe7bf; padding: 5px 9px; font-size: 0.82rem; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 14, 7, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal.show { display: flex; }
+    .modal-box {
+      background: #f8eedc;
+      border: 4px solid #3b2213;
+      border-radius: 14px;
+      padding: 22px 24px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal-box h2 { margin: 0 0 10px; font-size: 1.3rem; }
+    .modal-box p { margin: 0 0 16px; line-height: 1.6; }
+    @media (max-width: 780px) { .stations { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="shop">
+  <div class="top">
+    <h1>☕ 木洩日喫茶店</h1>
+    <div class="badges">
+      <div class="badge">營業時間：<span id="clockLabel">09:00</span> / 18:00</div>
+      <div class="badge">已招待：<span id="served">0</span> 位</div>
+      <div class="badge">營業額：<span id="money">0</span> 円</div>
+      <button class="sound-btn" id="soundBtn" type="button">🔊 音效開</button>
+    </div>
+  </div>
+
+  <canvas id="scene" width="930" height="295"></canvas>
+
+  <div class="note">
+    <div>🧑‍🍳 <span id="msg">09:00 準時開門，正在準備迎接第一位客人...</span></div>
+    <div>烤箱達 100% 烤好才取出・打烊時間 18:00</div>
+  </div>
+
+  <div class="stations">
+    <div class="card">
+      <div class="card-title">☕ 咖啡機</div>
+      <div class="box">
+        <div class="icon-lg" id="cIcon">🫙</div>
+        <div class="sub" id="cText">空杯待機中</div>
+      </div>
+      <div class="row">
+        <button class="act" id="bAmer" type="button">煮美式</button>
+        <button class="act" id="bLatte" type="button">煮拿鐵</button>
+        <button class="act alt" id="bMilk" type="button" disabled>加奶泡</button>
+        <button class="act del" id="bClear" type="button">倒掉</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔥 烤箱</div>
+      <div class="oven-pair">
+        <div class="oven-slot" id="ov0"></div>
+        <div class="oven-slot" id="ov1"></div>
+      </div>
+      <div class="row">
+        <button class="act" id="pToast" type="button">+ 烤吐司</button>
+        <button class="act" id="pWaffle" type="button">+ 烤鬆餅</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🛎️ 出餐櫃台</div>
+      <div class="tray" id="tray"></div>
+      <div style="font-size:0.76rem;color:#6a3f23;">點選餐點，店員會遞給櫃台前的客人。</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="endModal">
+  <div class="modal-box">
+    <h2>🌇 18:00 打烊時間到！</h2>
+    <p id="endSummary">今日營業額：0 円</p>
+    <button class="act" id="restartBtn" type="button" style="width:100%;">重新營業新的一天</button>
+  </div>
+</div>
+
+<script>
+window.addEventListener("error", function (e) {
+  document.getElementById("msg").textContent = "發生小錯誤：" + e.message;
+});
+
+(function () {
+  var audioCtx = null;
+  var soundOn = true;
+  function beep(freq, dur, delay) {
+    if (!soundOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.05, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    } catch (err) {}
+  }
+
+  var MENU = {
+    americano: { name: "美式咖啡", icon: "☕", price: 180 },
+    latte:     { name: "拿鐵咖啡", icon: "🥛", price: 240 },
+    toast:     { name: "烤吐司",   icon: "🍞", price: 160 },
+    waffle:    { name: "格子鬆餅", icon: "🧇", price: 220 }
+  };
+
+  var GUESTS = [
+    { name: "戴眼鏡的學生", hair: "#2f241d", shirt: "#6c8ea4" },
+    { name: "穿風衣的旅人", hair: "#5a3a28", shirt: "#b5654d" },
+    { name: "喜歡看書的客人", hair: "#3b2d2f", shirt: "#6e8f72" },
+    { name: "散步路過的奶奶", hair: "#b8b4ad", shirt: "#9b6b9e" }
+  ];
+
+  var SEATS = [
+    { x: 115, y: 214, busy: false },
+    { x: 245, y: 214, busy: false },
+    { x: 375, y: 214, busy: false }
+  ];
+
+  // 一整天：09:00 (540分) 到 18:00 (1080分)，共 540 分鐘，以 120 秒跑完（1秒 = 4.5遊戲分鐘）
+  var START_MIN = 9 * 60;
+  var END_MIN = 18 * 60;
+  var DAY_REAL_SECONDS = 120;
+
+  var COUNTER_X = 635;
+  var COUNTER_Y = 206;
+
+  var st = {
+    open: true,
+    dayElapsed: 0,
+    served: 0,
+    money: 0,
+    guest: null,
+    spawnWait: 1.0,
+    seated: [],
+    wave: 0,
+    coffee: { mode: null, prog: 0, brewing: false, milk: false },
+    oven: [null, null],
+    tray: []
+  };
+
+  var canvas = document.getElementById("scene");
+  var ctx = canvas.getContext("2d");
+
+  function setMsg(t) { document.getElementById("msg").textContent = t; }
+
+  function getCurrentMinute() {
+    var ratio = Math.min(1, st.dayElapsed / DAY_REAL_SECONDS);
+    return START_MIN + ratio * (END_MIN - START_MIN);
+  }
+
+  function formatClock(totalMin) {
+    var m = Math.floor(totalMin);
+    var hh = String(Math.floor(m / 60)).padStart(2, "0");
+    var mm = String(m % 60).padStart(2, "0");
+    return hh + ":" + mm;
+  }
+
+  function updateTop() {
+    document.getElementById("served").textContent = st.served;
+    document.getElementById("money").textContent = st.money;
+    document.getElementById("clockLabel").textContent = formatClock(getCurrentMinute());
+  }
+
+  function newGuest() {
+    var tpl = GUESTS[Math.floor(Math.random() * GUESTS.length)];
+    var keys = Object.keys(MENU);
+    var itemId = keys[Math.floor(Math.random() * keys.length)];
+    return {
+      name: tpl.name, hair: tpl.hair, shirt: tpl.shirt,
+      itemId: itemId, x: 870, y: COUNTER_Y,
+      phase: "in", patience: 65, maxPatience: 65, seatIdx: -1, dish: null
+    };
+  }
+
+  function freeSeat() {
+    for (var i = 0; i < SEATS.length; i++) {
+      if (!SEATS[i].busy) return i;
+    }
+    return -1;
+  }
+
+  function serveDish(idx) {
+    if (!st.open) return;
+    var d = st.tray[idx];
+    if (!d) return;
+    var g = st.guest;
+    if (!g || g.phase !== "order") {
+      setMsg("目前櫃台前沒有正在點餐的客人，餐點先放著吧。");
+      beep(500, 0.06, 0);
+      return;
+    }
+    if (g.itemId !== d.itemId) {
+      setMsg(g.name + "想點的是「" + MENU[g.itemId].name + "」喔！");
+      beep(420, 0.08, 0);
+      return;
+    }
+    var sIdx = freeSeat();
+    if (sIdx === -1) {
+      setMsg("旁邊座位都坐滿了，等一下再送餐。");
+      return;
+    }
+    st.tray.splice(idx, 1);
+    SEATS[sIdx].busy = true;
+    g.phase = "to_seat";
+    g.seatIdx = sIdx;
+    g.dish = d.itemId;
+    st.served += 1;
+    st.money += MENU[d.itemId].price;
+    st.wave = 1.0;
+    beep(660, 0.08, 0);
+    beep(880, 0.14, 0.08);
+    updateTop();
+    renderTray();
+    setMsg("已把「" + MENU[d.itemId].name + "」交給" + g.name + "，客人正走去座位坐下！");
+  }
+
+  function startCoffee(mode) {
+    if (!st.open) return;
+    if (st.coffee.mode || st.coffee.brewing) {
+      setMsg("咖啡機正在使用中。");
+      return;
+    }
+    st.coffee = { mode: mode, prog: 0, brewing: true, milk: mode === "latte" };
+    beep(540, 0.06, 0);
+    setMsg("正在煮" + MENU[mode].name + "...");
+    renderCoffee();
+  }
+
+  function finishMilk() {
+    if (!st.open || !st.coffee.milk || st.coffee.brewing) return;
+    st.coffee.milk = false;
+    pushTray("latte");
+    resetCoffee();
+    beep(784, 0.12, 0);
+    setMsg("拿鐵完成，放在出餐櫃台了！");
+  }
+
+  function resetCoffee() {
+    st.coffee = { mode: null, prog: 0, brewing: false, milk: false };
+    renderCoffee();
+  }
+
+  function putOven(foodId) {
+    if (!st.open) return;
+    var idx = st.oven[0] === null ? 0 : (st.oven[1] === null ? 1 : -1);
+    if (idx === -1) {
+      setMsg("烤箱烤盤都滿了。");
+      return;
+    }
+    st.oven[idx] = { foodId: foodId, prog: 0, done: false };
+    beep(540, 0.06, 0);
+    setMsg("把「" + MENU[foodId].name + "」放進烤箱了，烤到 100% 就能取出。");
+    renderOven();
+  }
+
+  function takeOven(idx) {
+    if (!st.open) return;
+    var slot = st.oven[idx];
+    if (!slot) return;
+    if (!slot.done || slot.prog < 100) {
+      setMsg("還沒完全烤好喔，等熟度到 100% 再拿出來！");
+      beep(420, 0.06, 0);
+      return;
+    }
+    var foodName = MENU[slot.foodId].name;
+    pushTray(slot.foodId);
+    st.oven[idx] = null;
+    beep(784, 0.12, 0);
+    setMsg("取出烤好的「" + foodName + "」，放上出餐櫃台了！");
+    renderOven();
+  }
+
+  function dropOven(idx) {
+    if (!st.oven[idx]) return;
+    st.oven[idx] = null;
+    beep(400, 0.06, 0);
+    setMsg("已清出烤盤 #" + (idx + 1) + "。");
+    renderOven();
+  }
+
+  function pushTray(itemId) {
+    if (st.tray.length >= 6) {
+      setMsg("出餐櫃台滿了，先送出餐點吧。");
+      return;
+    }
+    st.tray.push({ itemId: itemId });
+    renderTray();
+  }
+
+  function renderCoffee() {
+    var c = st.coffee;
+    document.getElementById("bAmer").disabled = !st.open || Boolean(c.mode || c.brewing);
+    document.getElementById("bLatte").disabled = !st.open || Boolean(c.mode || c.brewing);
+    document.getElementById("bMilk").disabled = !st.open || !(c.mode === "latte" && !c.brewing && c.milk);
+    var iconEl = document.getElementById("cIcon");
+    var textEl = document.getElementById("cText");
+    if (!c.mode) {
+      iconEl.textContent = "🫙";
+      textEl.textContent = "空杯待機中";
+    } else if (c.brewing) {
+      iconEl.textContent = "⏳";
+      textEl.textContent = "萃取中 " + Math.floor(c.prog) + "%";
+    } else if (c.milk) {
+      iconEl.textContent = "☕";
+      textEl.textContent = "濃縮完成，請按「加奶泡」";
+    } else {
+      iconEl.textContent = "🥛";
+      textEl.textContent = "拿鐵完成";
+    }
+  }
+
+  function renderOven() {
+    var els = [document.getElementById("ov0"), document.getElementById("ov1")];
+    for (var i = 0; i < 2; i++) {
+      var slot = st.oven[i];
+      var el = els[i];
+      if (!slot) {
+        el.innerHTML = "<div style='color:#b5a495;'>烤盤 #" + (i + 1) + "<br>空</div>";
+        continue;
+      }
+      var food = MENU[slot.foodId];
+      var done = slot.done && slot.prog >= 100;
+      var color = done ? "#74c69d" : "#f3a261";
+      var label = done ? (food.name + " 已烤好！") : (food.name + " " + Math.floor(slot.prog) + "%");
+      el.innerHTML =
+        "<div style='font-size:1.5rem;'>" + food.icon + "</div>" +
+        "<div style='font-weight:700;'>" + label + "</div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + Math.min(100, slot.prog) + "%;background:" + color + ";'></div></div>" +
+        "<div style='display:flex;gap:4px;'>" +
+          "<button class='mini' type='button' data-action='take' data-slot='" + i + "'" + (done ? "" : " disabled") + ">取出</button>" +
+          "<button class='mini drop' type='button' data-action='drop' data-slot='" + i + "'>丟棄</button>" +
+        "</div>";
+    }
+  }
+
+  function renderTray() {
+    var el = document.getElementById("tray");
+    if (st.tray.length === 0) {
+      el.innerHTML = "<span style='font-size:0.8rem;color:#8c6c52;'>櫃台上還沒有餐點</span>";
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < st.tray.length; i++) {
+      var item = MENU[st.tray[i].itemId];
+      html += "<button class='dish' type='button' data-tray-idx='" + i + "'>" + item.icon + " 送出" + item.name + "</button>";
+    }
+    el.innerHTML = html;
+  }
+
+  function drawWallClock(cx, cy, radius, currentMin) {
+    ctx.save();
+    // 鐘面外框與底色
+    ctx.fillStyle = "#fffaf0";
+    ctx.strokeStyle = "#3b2213";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 刻度
+    for (var h = 0; h < 12; h++) {
+      var ang = (h / 12) * Math.PI * 2 - Math.PI / 2;
+      var x1 = cx + Math.cos(ang) * (radius - 6);
+      var y1 = cy + Math.sin(ang) * (radius - 6);
+      var x2 = cx + Math.cos(ang) * (radius - 2);
+      var y2 = cy + Math.sin(ang) * (radius - 2);
+      ctx.strokeStyle = "#3b2213";
+      ctx.lineWidth = h % 3 === 0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // 時針與分針
+    var hourAngle = ((currentMin % 720) / 720) * Math.PI * 2 - Math.PI / 2;
+    var minAngle = ((currentMin % 60) / 60) * Math.PI * 2 - Math.PI / 2;
+
+    ctx.strokeStyle = "#2b180d";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(hourAngle) * (radius * 0.52), cy + Math.sin(hourAngle) * (radius * 0.52));
+    ctx.stroke();
+
+    ctx.strokeStyle = "#c85d37";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(minAngle) * (radius * 0.76), cy + Math.sin(minAngle) * (radius * 0.76));
+    ctx.stroke();
+
+    ctx.fillStyle = "#2b180d";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 時鐘下方打烊提示牌
+    ctx.fillStyle = "#533019";
+    ctx.fillRect(cx - 34, cy + radius + 5, 68, 16);
+    ctx.fillStyle = "#ffd573";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("18:00 打烊", cx, cy + radius + 16);
+    ctx.restore();
+  }
+
+  function drawPlant(x, y) {
+    ctx.save();
+    // 陶盆
+    ctx.fillStyle = "#c86d44";
+    ctx.strokeStyle = "#3b2213";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y);
+    ctx.lineTo(x + 12, y);
+    ctx.lineTo(x + 9, y + 16);
+    ctx.lineTo(x - 9, y + 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 葉子
+    ctx.fillStyle = "#558b66";
+    ctx.beginPath();
+    ctx.arc(x - 6, y - 5, 8, 0, Math.PI * 2);
+    ctx.arc(x + 6, y - 5, 8, 0, Math.PI * 2);
+    ctx.arc(x, y - 11, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPerson(x, y, hair, shirt, isBarista, sitting, dishIcon, waving) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = shirt;
+    ctx.fillRect(-13, sitting ? -10 : -2, 26, sitting ? 20 : 24);
+    ctx.strokeStyle = "#2b180d";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-13, sitting ? -10 : -2, 26, sitting ? 20 : 24);
+
+    if (isBarista) {
+      ctx.fillStyle = "#f8eedc";
+      ctx.fillRect(-9, 5, 18, 15);
+    }
+
+    if (waving > 0) {
+      ctx.strokeStyle = "#f3c69f";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(13, 3);
+      ctx.lineTo(24, -8 + Math.sin(waving * 14) * 5);
+      ctx.stroke();
+    }
+
+    var hy = sitting ? -22 : -15;
+    ctx.fillStyle = "#f6cfb0";
+    ctx.beginPath();
+    ctx.arc(0, hy, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.arc(0, hy - 3, 12.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#2b180d";
+    ctx.beginPath();
+    ctx.arc(-4, hy + 1, 1.7, 0, Math.PI * 2);
+    ctx.arc(4, hy + 1, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (dishIcon) {
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(dishIcon, 0, sitting ? 6 : -36);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 牆面與暖色裝飾
+    ctx.fillStyle = "#f3e1c2";
+    ctx.fillRect(0, 0, canvas.width, 168);
+
+    // 窗戶
+    ctx.fillStyle = "#fff9eb";
+    ctx.strokeStyle = "#5d371e";
+    ctx.lineWidth = 4;
+    ctx.fillRect(36, 22, 112, 84);
+    ctx.strokeRect(36, 22, 112, 84);
+    ctx.beginPath();
+    ctx.moveTo(92, 22);
+    ctx.lineTo(92, 106);
+    ctx.moveTo(36, 64);
+    ctx.lineTo(148, 64);
+    ctx.stroke();
+
+    // 牆上復古掛畫
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(174, 28, 76, 56);
+    ctx.strokeRect(174, 28, 76, 56);
+    ctx.fillStyle = "#dfa330";
+    ctx.beginPath();
+    ctx.arc(212, 52, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6e8f72";
+    ctx.fillRect(184, 64, 56, 12);
+
+    // 小黑板招牌
+    ctx.fillStyle = "#33443b";
+    ctx.fillRect(274, 28, 134, 62);
+    ctx.strokeStyle = "#7c4c2c";
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(274, 28, 134, 62);
+    ctx.fillStyle = "#f8eedc";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("☕ KISSATEN", 341, 52);
+    ctx.font = "11px sans-serif";
+    ctx.fillText("09:00 - 18:00", 341, 72);
+
+    // 店員後方營業時鐘
+    drawWallClock(635, 58, 25, getCurrentMinute());
+
+    // 暖色吊燈線條
+    ctx.strokeStyle = "#4a2c18";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(520, 0);
+    ctx.lineTo(520, 42);
+    ctx.moveTo(750, 0);
+    ctx.lineTo(750, 42);
+    ctx.stroke();
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.arc(520, 46, 7, 0, Math.PI);
+    ctx.arc(750, 46, 7, 0, Math.PI);
+    ctx.fill();
+
+    // 門
+    ctx.fillStyle = "#a8744b";
+    ctx.strokeStyle = "#3b2213";
+    ctx.lineWidth = 4;
+    ctx.fillRect(848, 38, 52, 130);
+    ctx.strokeRect(848, 38, 52, 130);
+
+    // 地板
+    ctx.fillStyle = "#cfa06e";
+    ctx.fillRect(0, 168, canvas.width, canvas.height - 168);
+
+    // 左側座位區與盆栽
+    drawPlant(46, 152);
+    drawPlant(452, 152);
+
+    for (var i = 0; i < SEATS.length; i++) {
+      var s = SEATS[i];
+      ctx.fillStyle = "#a4683e";
+      ctx.strokeStyle = "#3b2213";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y + 4, 32, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    for (var j = 0; j < st.seated.length; j++) {
+      var sg = st.seated[j];
+      var seat = SEATS[sg.seatIdx];
+      drawPerson(seat.x, seat.y - 6, sg.guest.hair, sg.guest.shirt, false, true, MENU[sg.itemId].icon, 0);
+    }
+
+    // 店員
+    drawPerson(COUNTER_X, 160, "#382214", "#4f7c63", true, false, null, st.wave);
+
+    // 櫃台
+    ctx.fillStyle = "#7a4828";
+    ctx.strokeStyle = "#3b2213";
+    ctx.lineWidth = 3;
+    ctx.fillRect(515, 186, 240, 52);
+    ctx.strokeRect(515, 186, 240, 52);
+
+    // 櫃台前客人（一次一位）
+    if (st.guest) {
+      var g = st.guest;
+      drawPerson(g.x, g.y, g.hair, g.shirt, false, false, null, 0);
+      if (g.phase === "order") {
+        var item = MENU[g.itemId];
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#2b180d";
+        ctx.lineWidth = 2;
+        ctx.fillRect(g.x - 52, g.y - 78, 104, 32);
+        ctx.strokeRect(g.x - 52, g.y - 78, 104, 32);
+        ctx.fillStyle = "#2b180d";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.icon + " " + item.name, g.x, g.y - 57);
+
+        var ratio = Math.max(0, g.patience / g.maxPatience);
+        ctx.fillStyle = "#e5d5be";
+        ctx.fillRect(g.x - 40, g.y - 42, 80, 5);
+        ctx.fillStyle = ratio > 0.35 ? "#689f7c" : "#d97757";
+        ctx.fillRect(g.x - 40, g.y - 42, 80 * ratio, 5);
+      }
+    }
+  }
+
+  function finishDay() {
+    st.open = false;
+    updateTop();
+    renderCoffee();
+    document.getElementById("endSummary").innerHTML =
+      "今日招待了 <strong>" + st.served + "</strong> 位客人<br>總營業額：<strong>" + st.money + "</strong> 円";
+    document.getElementById("endModal").classList.add("show");
+  }
+
+  function resetDay() {
+    st.open = true;
+    st.dayElapsed = 0;
+    st.served = 0;
+    st.money = 0;
+    st.guest = null;
+    st.spawnWait = 1.0;
+    st.seated = [];
+    st.wave = 0;
+    st.oven = [null, null];
+    st.tray = [];
+    for (var i = 0; i < SEATS.length; i++) SEATS[i].busy = false;
+    resetCoffee();
+    renderOven();
+    renderTray();
+    updateTop();
+    setMsg("09:00 準時開門，正在準備迎接第一位客人...");
+    document.getElementById("endModal").classList.remove("show");
+  }
+
+  var prev = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.1, (now - prev) / 1000);
+    prev = now;
+
+    if (st.open) {
+      st.dayElapsed += dt;
+      if (st.dayElapsed >= DAY_REAL_SECONDS) {
+        st.dayElapsed = DAY_REAL_SECONDS;
+        finishDay();
+      }
+      updateTop();
+    }
+
+    if (st.wave > 0) st.wave = Math.max(0, st.wave - dt);
+
+    if (st.open && !st.guest) {
+      st.spawnWait -= dt;
+      if (st.spawnWait <= 0) {
+        st.guest = newGuest();
+        setMsg(st.guest.name + "走進店裡了...");
+      }
+    } else if (st.guest) {
+      var g = st.guest;
+      if (g.phase === "in") {
+        g.x -= 130 * dt;
+        if (g.x <= COUNTER_X) {
+          g.x = COUNTER_X;
+          g.phase = "order";
+          setMsg(g.name + "走到櫃台前，想點「" + MENU[g.itemId].name + "」。");
+        }
+      } else if (g.phase === "order") {
+        g.patience -= dt;
+        if (g.patience <= 0) {
+          setMsg(g.name + "先揮手離開了。");
+          st.guest = null;
+          st.spawnWait = 1.4;
+        }
+      } else if (g.phase === "to_seat") {
+        var target = SEATS[g.seatIdx];
+        var dx = target.x - g.x;
+        var dy = target.y - g.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 4) {
+          st.seated.push({ guest: g, seatIdx: g.seatIdx, itemId: g.dish, timer: 22 });
+          st.guest = null;
+          st.spawnWait = 1.2;
+          setMsg(g.name + "坐下來慢慢享用餐點了，可以準備下一位客人囉！");
+        } else {
+          g.x += (dx / dist) * 125 * dt;
+          g.y += (dy / dist) * 125 * dt;
+        }
+      }
+    }
+
+    // 客人坐久一點（22秒）再悠閒離席
+    for (var i = st.seated.length - 1; i >= 0; i--) {
+      st.seated[i].timer -= dt;
+      if (st.seated[i].timer <= 0) {
+        SEATS[st.seated[i].seatIdx].busy = false;
+        st.seated.splice(i, 1);
+      }
+    }
+
+    if (st.coffee.brewing) {
+      st.coffee.prog += dt * 38;
+      if (st.coffee.prog >= 100) {
+        st.coffee.prog = 100;
+        st.coffee.brewing = false;
+        if (st.coffee.mode === "americano") {
+          pushTray("americano");
+          resetCoffee();
+          beep(784, 0.12, 0);
+          setMsg("美式咖啡煮好了，放在出餐櫃台了！");
+        } else {
+          beep(600, 0.06, 0);
+          setMsg("濃縮咖啡好了，按「加奶泡」完成拿鐵。");
+        }
+      }
+      renderCoffee();
+    }
+
+    var ovenChanged = false;
+    for (var k = 0; k < 2; k++) {
+      var sl = st.oven[k];
+      if (!sl || sl.done) continue;
+      sl.prog += dt * 20;
+      ovenChanged = true;
+      if (sl.prog >= 100) {
+        sl.prog = 100;
+        sl.done = true;
+        beep(784, 0.1, 0);
+        setMsg(MENU[sl.foodId].name + "完全烤好了，可以按「取出」囉！");
+      }
+    }
+    if (ovenChanged) renderOven();
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function handleOvenClick(e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn || btn.disabled) return;
+    var action = btn.getAttribute("data-action");
+    var slotIdx = parseInt(btn.getAttribute("data-slot"), 10);
+    if (action === "take") takeOven(slotIdx);
+    else if (action === "drop") dropOven(slotIdx);
+  }
+
+  document.getElementById("ov0").addEventListener("click", handleOvenClick);
+  document.getElementById("ov1").addEventListener("click", handleOvenClick);
+
+  document.getElementById("tray").addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-tray-idx]");
+    if (!btn) return;
+    serveDish(parseInt(btn.getAttribute("data-tray-idx"), 10));
+  });
+
+  document.getElementById("bAmer").addEventListener("click", function () { startCoffee("americano"); });
+  document.getElementById("bLatte").addEventListener("click", function () { startCoffee("latte"); });
+  document.getElementById("bMilk").addEventListener("click", finishMilk);
+  document.getElementById("bClear").addEventListener("click", function () { resetCoffee(); setMsg("已倒掉咖啡。"); });
+  document.getElementById("pToast").addEventListener("click", function () { putOven("toast"); });
+  document.getElementById("pWaffle").addEventListener("click", function () { putOven("waffle"); });
+  document.getElementById("restartBtn").addEventListener("click", resetDay);
+  document.getElementById("soundBtn").addEventListener("click", function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊 音效開" : "🔇 音效關";
+  });
+
+  renderCoffee();
+  renderOven();
+  renderTray();
+  updateTop();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
